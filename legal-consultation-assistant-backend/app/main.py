@@ -2,14 +2,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
-
-
-
 from app.core.config import settings
-from app.core.database import sync_engine, async_engine, Base, AsyncSessionLocal
+from app.core.database import sync_engine, async_engine, AsyncSessionLocal
+from app.models.base import Base
 
 # 导入所有模型（触发 Base.metadata 注册）
-from app.models import user  # noqa: F401
+from app.models import user
 
 
 # ============ 启动时创建所有表 ============
@@ -23,10 +21,10 @@ async def on_shutdown():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    on_startup()
+    await on_startup()
     yield
     # Clean up the ML models and release the resources
-    on_shutdown()
+    await on_shutdown()
 
 
 app = FastAPI(

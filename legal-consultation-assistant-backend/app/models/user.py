@@ -6,7 +6,7 @@ from sqlalchemy import String, Boolean, DateTime
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.database import Base
+from app.models.base import Base
 
 
 class UserRole(str, Enum):
@@ -16,6 +16,8 @@ class UserRole(str, Enum):
 
 class User(Base):
     __tablename__ = "users"
+
+    __table_args__ = {"schema": "legal-assistant-db"}
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),

@@ -1,24 +1,13 @@
 # app/core/database.py
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import sessionmaker, DeclarativeBase, Mapped, mapped_column,Session
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from typing import Generator, AsyncGenerator
 
-try:
-    from app.core.config import settings
-    SYNC_DB_URL = settings.DATABASE_URL
-    ASYNC_DB_URL = settings.DATABASE_URL_async
-except (ImportError, Exception):
-    # Alembic 迁移时 config 可能无法加载（跨环境问题），使用环境变量兜底
-    import os
-    db_user = os.getenv("DB_USER", "postgres")
-    db_pass = os.getenv("DB_PASSWORD", "030618")
-    db_host = os.getenv("DB_HOST", "localhost")
-    db_port = os.getenv("DB_PORT", "5432")
-    db_name = os.getenv("DB_NAME", "postgres")
-    SYNC_DB_URL = f"postgresql+psycopg2://{db_user}:{db_pass}@{db_host}:{db_port}/{db_name}"
-    ASYNC_DB_URL = f"postgresql+asyncpg://{db_user}:{db_pass}@{db_host}:{db_port}/{db_name}"
+from app.core.config import settings
 
+SYNC_DB_URL = str(settings.get_sqlalchemy_database_uri)
+ASYNC_DB_URL = str(settings.get_sqlalchemy_database_uri_async)
 
 # ============ 同步引擎（迁移/脚本用）===========
 sync_engine = create_engine(
@@ -51,13 +40,8 @@ AsyncSessionLocal = async_sessionmaker(
 )
 
 
-# ============ ORM 基类（所有模型的父类）===========
-class Base(DeclarativeBase):
-    pass
-
-
 # ============ 同步获取会话（后台任务/脚本用）===========
-def get_sync_db() -> Generator[SyncSessionLocal, None, None]:
+def get_db() -> Generator[Session, None, None]:
     db = SyncSessionLocal()
     try:
         yield db
@@ -66,7 +50,7 @@ def get_sync_db() -> Generator[SyncSessionLocal, None, None]:
 
 
 # ============ 异步获取会话（FastAPI 路由用）===========
-async def get_db() -> AsyncGenerator[AsyncSession, None]:
+async def get_async_db() -> AsyncGenerator[AsyncSession, None]:
     async with AsyncSessionLocal() as session:
         try:
             yield session
